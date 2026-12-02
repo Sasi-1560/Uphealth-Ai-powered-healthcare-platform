@@ -6,7 +6,6 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
-import joblib
 import pandas as pd
 import streamlit as st
 
@@ -15,6 +14,7 @@ BACKEND_DIR = ROOT_DIR / "backend"
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+from model_compat import load_compatible_joblib  # noqa: E402
 from predict_health_risk import analyze_vital_signs  # noqa: E402
 from services.medical_ai_service import MedicalAIService, get_medical_ai_service  # noqa: E402
 
@@ -168,14 +168,14 @@ def _extract_model_and_encoder(loaded: Any) -> Tuple[Any, Optional[Any]]:
 def load_health_risk_pipeline() -> Tuple[Any, Optional[Any]]:
     """Load and cache the health risk prediction model."""
     model_path = BACKEND_DIR / "models" / "health_risk_rf_smote (1).joblib"
-    return _extract_model_and_encoder(joblib.load(model_path))
+    return _extract_model_and_encoder(load_compatible_joblib(model_path))
 
 
 @st.cache_resource
 def load_migraine_pipeline() -> Tuple[Any, Optional[Any]]:
     """Load and cache the migraine classification model."""
     model_path = BACKEND_DIR / "models" / "migraine_type_model.joblib"
-    return _extract_model_and_encoder(joblib.load(model_path))
+    return _extract_model_and_encoder(load_compatible_joblib(model_path))
 
 
 def predict_health_risk_ui(payload: Dict[str, Any]) -> Dict[str, Any]:
@@ -426,7 +426,10 @@ def render_symptom_analyzer_tab(manual_api_key: str) -> None:
             st.error(analysis["error"])
             return
 
-        diagnoses = analysis.get("diagnoses", [])
+        if analysis.get("symptom_summary"):
+            st.info(analysis["symptom_summary"])
+
+        diagnoses = analysis.get("possible_diagnoses") or analysis.get("diagnoses", [])
         if diagnoses:
             st.markdown("**Possible Conditions**")
             for diag in diagnoses:

@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 import sys
 import json
-import joblib
 import numpy as np
 import pandas as pd
 from pathlib import Path
+from model_compat import load_compatible_joblib
 
 def load_migraine_model():
     """Load the trained migraine prediction model"""
     try:
         model_path = Path(__file__).parent / "models" / "migraine_type_model.joblib"
-        model_data = joblib.load(str(model_path))
+        model_data = load_compatible_joblib(model_path)
         
         # Check if it's a dictionary with model and other components
         if isinstance(model_data, dict):

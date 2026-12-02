@@ -2,13 +2,13 @@
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-import joblib
 import numpy as np
 import pandas as pd
 from pathlib import Path
 import os
 import json
 from typing import List, Dict, Any
+from model_compat import load_compatible_joblib
 from routes.symptom_analyzer import router as symptom_router
 
 app = FastAPI(
@@ -57,7 +57,7 @@ def load_health_risk_model():
     if health_risk_model is None:
         try:
             model_path = Path(__file__).parent / "models" / "health_risk_rf_smote (1).joblib"
-            model_data = joblib.load(str(model_path))
+            model_data = load_compatible_joblib(model_path)
             
             # Check if it's a dictionary with model and other components
             if isinstance(model_data, dict):
@@ -88,7 +88,7 @@ def load_migraine_model():
     if migraine_model is None:
         try:
             model_path = Path(__file__).parent / "models" / "migraine_type_model.joblib"
-            model_data = joblib.load(str(model_path))
+            model_data = load_compatible_joblib(model_path)
             
             # Check if it's a dictionary with model and other components
             if isinstance(model_data, dict):
