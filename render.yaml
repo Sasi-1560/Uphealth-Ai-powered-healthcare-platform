@@ -48,7 +48,7 @@ services:
     rootDir: nextjs
     plan: free
     buildCommand: npm install && npm run build
-    startCommand: npx next start -H 0.0.0.0 -p $PORT
+    startCommand: npm start -- -H 0.0.0.0 -p $PORT
     healthCheckPath: /
     envVars:
       - key: NODE_ENV

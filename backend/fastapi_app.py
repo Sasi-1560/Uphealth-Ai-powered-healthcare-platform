@@ -51,6 +51,7 @@ app.add_middleware(
 # Global variables to store loaded models
 health_risk_model = None
 migraine_model = None
+migraine_label_encoder = None
 
 def load_health_risk_model():
     """Load the trained health risk prediction model"""
@@ -85,7 +86,7 @@ def load_health_risk_model():
 
 def load_migraine_model():
     """Load the trained migraine prediction model"""
-    global migraine_model
+    global migraine_model, migraine_label_encoder
     if migraine_model is None:
         try:
             model_path = Path(__file__).parent / "models" / "migraine_type_model.joblib"
@@ -93,6 +94,7 @@ def load_migraine_model():
             
             # Check if it's a dictionary with model and other components
             if isinstance(model_data, dict):
+                migraine_label_encoder = model_data.get('label_encoder')
                 # Extract the actual model from the dictionary
                 if 'model' in model_data:
                     migraine_model = model_data['model']
@@ -325,19 +327,23 @@ async def predict_migraine(data: MigraneInput):
         except:
             confidence = 85.0  # Default confidence if proba not available
         
-        # Map numeric prediction to migraine type name
+        # Map numeric prediction to migraine type name using the trained LabelEncoder
         migraine_type_mapping = {
-            0: 'Typical aura with migraine',
-            1: 'Migraine without aura', 
-            2: 'Basilar-type aura',
-            3: 'Sporadic hemiplegic migraine',
-            4: 'Familial hemiplegic migraine',
-            5: 'Other',
+            0: 'Basilar-type aura',
+            1: 'Familial hemiplegic migraine',
+            2: 'Migraine without aura',
+            3: 'Other',
+            4: 'Sporadic hemiplegic migraine',
+            5: 'Typical aura with migraine',
             6: 'Typical aura without migraine'
         }
         
-        # Convert numeric prediction to type name
-        migraine_type_name = migraine_type_mapping.get(prediction, 'Unknown')
+        if migraine_label_encoder is not None:
+            migraine_type_name = str(migraine_label_encoder.inverse_transform([prediction])[0])
+        elif isinstance(prediction, int):
+            migraine_type_name = migraine_type_mapping.get(prediction, 'Unknown')
+        else:
+            migraine_type_name = str(prediction)
         
         # Define migraine types and their descriptions
         migraine_types = {
