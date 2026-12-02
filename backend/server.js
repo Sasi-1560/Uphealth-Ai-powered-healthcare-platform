@@ -22,6 +22,7 @@ const parseAllowedOrigins = () => {
 
 const allowedOrigins = parseAllowedOrigins();
 const allowVercelPreviews = process.env.ALLOW_VERCEL_PREVIEWS === 'true';
+const allowRenderSubdomains = process.env.ALLOW_RENDER_SUBDOMAINS === 'true';
 
 // Middleware
 app.use(cors({
@@ -32,6 +33,9 @@ app.use(cors({
             return callback(null, true);
         }
         if (allowVercelPreviews && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(normalized)) {
+            return callback(null, true);
+        }
+        if (allowRenderSubdomains && /^https:\/\/[a-z0-9-]+\.onrender\.com$/i.test(normalized)) {
             return callback(null, true);
         }
         return callback(new Error(`CORS policy blocked origin: ${origin}`));

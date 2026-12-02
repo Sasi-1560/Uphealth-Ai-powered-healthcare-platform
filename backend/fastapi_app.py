@@ -31,11 +31,12 @@ def _get_allowed_origins() -> List[str]:
     ]
     return list(dict.fromkeys([*configured, *defaults]))
 
-allow_origin_regex = (
-    r"^https://[a-zA-Z0-9-]+\.vercel\.app$"
-    if os.getenv("ALLOW_VERCEL_PREVIEWS", "").lower() == "true"
-    else None
-)
+origin_patterns = []
+if os.getenv("ALLOW_VERCEL_PREVIEWS", "").lower() == "true":
+    origin_patterns.append(r"https://[a-zA-Z0-9-]+\.vercel\.app")
+if os.getenv("ALLOW_RENDER_SUBDOMAINS", "").lower() == "true":
+    origin_patterns.append(r"https://[a-zA-Z0-9-]+\.onrender\.com")
+allow_origin_regex = rf"^({'|'.join(origin_patterns)})$" if origin_patterns else None
 
 # Configure CORS
 app.add_middleware(

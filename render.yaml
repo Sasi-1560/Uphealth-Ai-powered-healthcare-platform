@@ -14,12 +14,15 @@ services:
         sync: false
       - key: JWT_SECRET
         generateValue: true
-      - key: FRONTEND_URL
-        sync: false
       - key: ALLOW_VERCEL_PREVIEWS
         value: "true"
+      - key: ALLOW_RENDER_SUBDOMAINS
+        value: "true"
       - key: FASTAPI_BASE_URL
-        sync: false
+        fromService:
+          type: web
+          name: uphealth-ai
+          envVarKey: RENDER_EXTERNAL_URL
 
   - type: web
     name: uphealth-ai
@@ -34,7 +37,29 @@ services:
         value: "3.11.9"
       - key: GEMINI_API_KEY
         sync: false
-      - key: FRONTEND_URL
-        sync: false
       - key: ALLOW_VERCEL_PREVIEWS
         value: "true"
+      - key: ALLOW_RENDER_SUBDOMAINS
+        value: "true"
+
+  - type: web
+    name: uphealth-web
+    runtime: node
+    rootDir: nextjs
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npx next start -H 0.0.0.0 -p $PORT
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_PUBLIC_EXPRESS_URL
+        fromService:
+          type: web
+          name: uphealth-auth
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: NEXT_PUBLIC_FASTAPI_URL
+        fromService:
+          type: web
+          name: uphealth-ai
+          envVarKey: RENDER_EXTERNAL_URL

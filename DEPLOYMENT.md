@@ -1,26 +1,22 @@
 # UpHealth Deployment Guide
 
 UpHealth consists of three deployable services:
-1. **Frontend (`nextjs/`)** — Next.js 15 web application -> **Vercel**
-2. **Auth & History API (`backend/server.js`)** — Express.js + MongoDB Atlas -> **Render or Railway**
-3. **AI & ML Prediction API (`backend/fastapi_app.py`)** — Python FastAPI + Scikit-learn/XGBoost + Gemini -> **Render or Railway**
+1. **Frontend (`nextjs/`)** — Next.js 15 web application -> **Render (`uphealth-web`) or Vercel**
+2. **Auth & History API (`backend/server.js`)** — Express.js + MongoDB Atlas -> **Render (`uphealth-auth`) or Railway**
+3. **AI & ML Prediction API (`backend/fastapi_app.py`)** — Python FastAPI + Scikit-learn/XGBoost + Gemini -> **Render (`uphealth-ai`) or Railway**
 
 ---
 
-## 1. Deploy the Backend Services (Choose Render OR Railway)
+## 1. Deploy All 3 Services Together on Render (Easiest — One Blueprint)
 
-### Option A: Render (Blueprint)
 1. Push your changes to GitHub.
-2. In Render, click **New -> Blueprint** and select this repository. Render will detect `render.yaml` and create both `uphealth-auth` and `uphealth-ai`.
-3. Provide the required secret environment variables when prompted:
+2. In Render, click **New -> Blueprint** and select this repository. Render will detect `render.yaml` and create all three services (`uphealth-auth`, `uphealth-ai`, and `uphealth-web`) with service URLs and CORS pre-wired.
+3. Provide only the two secret environment variables when prompted:
    - **`uphealth-auth`**:
      - `MONGODB_URI`: Your MongoDB Atlas connection string
-     - `FRONTEND_URL`: Your Vercel URL (add/update after Step 2, e.g. `https://uphealth.vercel.app`)
-     - `FASTAPI_BASE_URL`: Your deployed `uphealth-ai` Render URL (set after `uphealth-ai` is created, e.g. `https://uphealth-ai.onrender.com`)
    - **`uphealth-ai`**:
      - `GEMINI_API_KEY`: Your Google Gemini API key
-     - `FRONTEND_URL`: Your Vercel URL (add/update after Step 2)
-4. Wait for both services to pass `/health` checks and note their public URLs.
+4. Wait for all three services to build and pass health checks, then open your **`uphealth-web`** URL.
 
 ### Option B: Railway (Two Services from `backend/`)
 Because `backend/` contains both Node.js and Python files, deploy two separate services pointing to the same repository with **Root Directory = `backend`** and explicit Dockerfile paths:
