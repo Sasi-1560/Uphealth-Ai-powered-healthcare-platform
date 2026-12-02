@@ -1,7 +1,8 @@
 const mongoose = require('mongoose');
 
 // MongoDB Atlas connection string
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb+srv://madhavchelluri:Amrajkima%401234@cluster0.lbx7s5b.mongodb.net/uphealth?retryWrites=true&w=majority&appName=Cluster0';
+const rawMongoUri = (process.env.MONGODB_URI || '').trim().replace(/^["']|["']$/g, '');
+const MONGODB_URI = rawMongoUri || 'mongodb+srv://madhavchelluri:Amrajkima%401234@cluster0.lbx7s5b.mongodb.net/uphealth?retryWrites=true&w=majority&appName=Cluster0';
 
 // Database connection options
 const options = {
@@ -13,13 +14,16 @@ const options = {
 
 // Connect to MongoDB Atlas
 const connectDB = async () => {
+    if (mongoose.connection.readyState === 1) {
+        return mongoose.connection;
+    }
     try {
         const conn = await mongoose.connect(MONGODB_URI, options);
         console.log(`✅ MongoDB Atlas Connected: ${conn.connection.host}`);
         return conn;
     } catch (error) {
         console.error(`❌ MongoDB Connection Error: ${error.message}`);
-        process.exit(1);
+        throw error;
     }
 };
 

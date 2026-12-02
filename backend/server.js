@@ -1,6 +1,7 @@
 require('dotenv').config();
 const express = require('express');
 const cors = require('cors');
+const mongoose = require('mongoose');
 const connectDB = require('./config/database');
 const authRoutes = require('./routes/auth');
 const predictionRoutes = require('./routes/predictions_new');
@@ -46,11 +47,16 @@ app.use(cors({
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
+let lastDbError = null;
+
 // Health check endpoint
 app.get('/health', (req, res) => {
+    const dbConnected = mongoose.connection.readyState === 1;
     res.status(200).json({
         success: true,
         message: 'UpHealth Backend Server is running',
+        database: dbConnected ? 'connected' : 'disconnected',
+        ...(dbConnected || !lastDbError ? {} : { dbError: lastDbError }),
         timestamp: new Date().toISOString(),
         environment: process.env.NODE_ENV || 'development'
     });
@@ -102,20 +108,21 @@ app.use('*', (req, res) => {
 });
 
 // Start server
-const startServer = async () => {
-    try {
-        // Connect to MongoDB Atlas
-        await connectDB();
-        
-        app.listen(PORT, () => {
-            console.log(`🚀 UpHealth Backend Server running on port ${PORT}`);
-            console.log(`📊 Health check: http://localhost:${PORT}/health`);
-            console.log(`🔐 Auth API: http://localhost:${PORT}/api/auth`);
+const startServer = () => {
+    app.listen(PORT, '0.0.0.0', () => {
+        console.log(`🚀 UpHealth Backend Server running on port ${PORT}`);
+        console.log(`📊 Health check: http://localhost:${PORT}/health`);
+        console.log(`🔐 Auth API: http://localhost:${PORT}/api/auth`);
+    });
+
+    connectDB()
+        .then(() => {
+            lastDbError = null;
+        })
+        .catch((error) => {
+            lastDbError = error.message;
+            console.error('⚠️ Initial MongoDB connection failed (will retry on requests):', error.message);
         });
-    } catch (error) {
-        console.error('❌ Failed to start server:', error);
-        process.exit(1);
-    }
 };
 
 startServer();
