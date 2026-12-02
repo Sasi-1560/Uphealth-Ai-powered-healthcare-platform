@@ -6,6 +6,7 @@ import joblib
 import numpy as np
 import pandas as pd
 from pathlib import Path
+import os
 import json
 from typing import List, Dict, Any
 from routes.symptom_analyzer import router as symptom_router
@@ -19,10 +20,28 @@ app = FastAPI(
 # Include Symptom Analyzer routes
 app.include_router(symptom_router, prefix="/api/symptom-analyzer", tags=["Symptom Analyzer"])
 
+def _get_allowed_origins() -> List[str]:
+    raw = os.getenv("ALLOWED_ORIGINS") or os.getenv("FRONTEND_URL") or ""
+    configured = [origin.strip().rstrip("/") for origin in raw.split(",") if origin.strip()]
+    defaults = [
+        "http://localhost:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:3001",
+    ]
+    return list(dict.fromkeys([*configured, *defaults]))
+
+allow_origin_regex = (
+    r"^https://[a-zA-Z0-9-]+\.vercel\.app$"
+    if os.getenv("ALLOW_VERCEL_PREVIEWS", "").lower() == "true"
+    else None
+)
+
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:3001", "http://127.0.0.1:3000", "http://127.0.0.1:3001"],  # Add your frontend URLs
+    allow_origins=_get_allowed_origins(),
+    allow_origin_regex=allow_origin_regex,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -417,4 +436,5 @@ async def predict_migraine(data: MigraneInput):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    port = int(os.getenv("PORT", "8000"))
+    uvicorn.run(app, host="0.0.0.0", port=port)

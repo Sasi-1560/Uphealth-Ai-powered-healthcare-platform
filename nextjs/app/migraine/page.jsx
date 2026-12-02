@@ -53,6 +53,23 @@ export default function MigrainePredictionPage() {
         setError("");
         setPrediction(null);
 
+        const intFields = [
+            "Age", "Duration", "Frequency", "Location", "Character", "Intensity",
+            "Nausea", "Vomit", "Phonophobia", "Photophobia", "Visual", "Sensory",
+            "Dysphasia", "Dysarthria", "Vertigo", "Tinnitus", "Hypoacusis",
+            "Diplopia", "Defect", "Ataxia", "Conscience", "Paresthesia", "DPF"
+        ];
+        const payload = {};
+        for (const key of intFields) {
+            const n = parseInt(String(formData[key]).trim(), 10);
+            if (Number.isNaN(n)) {
+                setError(`Please enter a valid number for ${key.replace(/([A-Z])/g, " $1").trim()}.`);
+                setIsLoading(false);
+                return;
+            }
+            payload[key] = n;
+        }
+
         try {
             const token = localStorage.getItem('token');
             const headers = {
@@ -67,10 +84,26 @@ export default function MigrainePredictionPage() {
             const response = await fetch(API_CONFIG.PREDICTION_ENDPOINTS.MIGRAINE, {
                 method: 'POST',
                 headers,
-                body: JSON.stringify(formData)
+                body: JSON.stringify(payload)
             });
 
             const data = await response.json();
+
+            if (!response.ok) {
+                let msg = data.detail ?? data.message;
+                if (Array.isArray(msg)) {
+                    msg = msg.map((e) => e.msg || e).join("; ");
+                }
+                if (typeof msg !== "string") {
+                    msg = JSON.stringify(msg);
+                }
+                setError(
+                    msg ||
+                        "Prediction service error. Ensure FastAPI is on port 8000 and backend/models/migraine_type_model.joblib exists (see backend/notebooks/migraine.ipynb)."
+                );
+                setIsLoading(false);
+                return;
+            }
 
             if (data.success) {
                 setPrediction(data);

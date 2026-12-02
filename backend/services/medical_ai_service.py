@@ -27,10 +27,11 @@ class MedicalAIService:
         self.api_key = api_key.strip()
         # Try different Gemini models as fallback
         self.base_urls = [
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent",
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent"
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent",
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
         ]
+        
         self.current_url_index = 0
         self.last_error_message: Optional[str] = None
     

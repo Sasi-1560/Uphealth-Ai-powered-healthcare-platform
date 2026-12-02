@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import API_CONFIG from "@/config/api";
 import { 
     Brain, 
     Heart, 
@@ -39,7 +40,7 @@ export default function SymptomAnalyzerPage() {
         setAnalysis(null);
 
         try {
-            const response = await fetch('http://localhost:8000/api/symptom-analyzer/analyze', {
+            const response = await fetch(API_CONFIG.AI_ENDPOINTS.SYMPTOM_ANALYZER, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
@@ -59,7 +60,7 @@ export default function SymptomAnalyzerPage() {
             }
         } catch (error) {
             console.error('Analysis error:', error);
-            setError("Network error. Please make sure the AI service is running on port 8000.");
+            setError("Network error. Could not reach the AI service. Please try again.");
         } finally {
             setIsLoading(false);
         }

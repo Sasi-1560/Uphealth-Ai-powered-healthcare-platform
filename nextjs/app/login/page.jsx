@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Eye, EyeOff, Mail, Lock, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import API_CONFIG from "@/config/api";
 
 export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
@@ -31,7 +32,7 @@ export default function LoginPage() {
 
         try {
             // Call backend API
-            const response = await fetch('http://localhost:5000/api/auth/login', {
+            const response = await fetch(API_CONFIG.AUTH_ENDPOINTS.LOGIN, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
