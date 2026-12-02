@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """UpHealth AI-Powered Healthcare Platform — Streamlit App."""
 
-import os
 import sys
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
@@ -250,16 +249,30 @@ def predict_migraine_ui(payload: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def _resolve_gemini_service(manual_api_key: str) -> MedicalAIService:
-    """Resolve MedicalAIService from manual key, Streamlit secrets, or backend config."""
-    if manual_api_key.strip():
-        return MedicalAIService(manual_api_key.strip())
+def _clean_api_key(raw_key: Any) -> str:
+    """Normalize an API key read from UI input or secrets."""
+    return str(raw_key).strip().strip('"').strip("'").strip()
+
+
+def _get_secret_gemini_key() -> str:
+    """Read GEMINI_API_KEY from Streamlit secrets if available."""
     try:
-        secret_key = st.secrets.get("GEMINI_API_KEY")
+        secret_key = st.secrets.get("GEMINI_API_KEY") or st.secrets.get("gemini_api_key")
         if secret_key:
-            os.environ["GEMINI_API_KEY"] = str(secret_key).strip()
+            return _clean_api_key(secret_key)
     except Exception:
         pass
+    return ""
+
+
+def _resolve_gemini_service(manual_api_key: str) -> MedicalAIService:
+    """Resolve MedicalAIService from manual override, Streamlit secrets, or backend config."""
+    cleaned_manual = _clean_api_key(manual_api_key) if manual_api_key else ""
+    if cleaned_manual:
+        return MedicalAIService(cleaned_manual)
+    secret_key = _get_secret_gemini_key()
+    if secret_key:
+        return MedicalAIService(secret_key)
     return get_medical_ai_service()
 
 
@@ -461,11 +474,19 @@ def main() -> None:
 
     with st.sidebar:
         st.header("Configuration")
-        manual_api_key = st.text_input(
-            "Gemini API Key (optional)",
-            type="password",
-            help="Required only for the AI Symptom Analyzer tab if GEMINI_API_KEY is not set in Streamlit Secrets.",
-        )
+        secret_key = _get_secret_gemini_key()
+        if secret_key:
+            st.caption(f"Streamlit Secret active: `{MedicalAIService._mask_api_key(secret_key)}`")
+        else:
+            st.caption("No `GEMINI_API_KEY` found in Streamlit Secrets.")
+
+        manual_api_key = ""
+        if st.checkbox("Use custom Gemini API key", value=False):
+            manual_api_key = st.text_input(
+                "Gemini API Key",
+                type="password",
+                help="Overrides Streamlit Secrets for this session.",
+            )
 
     tab1, tab2, tab3 = st.tabs(["Health Risk Assessment", "Migraine Classification", "AI Symptom Analyzer"])
     with tab1:
